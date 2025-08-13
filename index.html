@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treasure Hunt for You</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Great+Vibes&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Dancing Script', cursive;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        .treasure {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            z-index: 10;
+        }
+        
+        .treasure:hover {
+            transform: scale(1.2);
+        }
+        
+        .title {
+            font-family: 'Great Vibes', cursive;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s;
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, #fff1eb 0%, #ace0f9 100%);
+            padding: 2rem;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-width: 80%;
+            animation: slideIn 0.5s;
+        }
+        
+        .tooltip {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 50;
+            animation: fadeIn 0.3s;
+            font-family: 'Dancing Script', cursive;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-20px) rotate(5deg);
+            }
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .music-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .heart-beat {
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.1); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="flex flex-col items-center justify-center h-screen relative">
+        <h1 class="title text-4xl md:text-6xl text-center text-white mb-8 px-4">I've hidden something special for you...<br>Can you find it?</h1>
+        
+        <!-- Floating treasures will be added here by JavaScript -->
+        
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <h2 class="text-3xl md:text-5xl font-bold text-pink-600 mb-6">Dear Shiksha jii, will you be mine forever?</h2>
+                <div class="flex justify-center space-x-4 mt-6">
+                    <button id="yesBtn" class="px-6 py-2 bg-green-500 text-white rounded-full text-xl hover:bg-green-600 transition">Yes!</button>
+                    <button id="noBtn" class="px-6 py-2 bg-red-500 text-white rounded-full text-xl hover:bg-red-600 transition">No</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="music-btn" id="musicBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="22"></line>
+            </svg>
+        </div>
+        
+        <audio id="bgMusic" loop>
+            <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+        </audio>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const container = document.body;
+            const modal = document.getElementById('modal');
+            const yesBtn = document.getElementById('yesBtn');
+            const noBtn = document.getElementById('noBtn');
+            const musicBtn = document.getElementById('musicBtn');
+            const bgMusic = document.getElementById('bgMusic');
+            let musicPlaying = false;
+            
+            // Messages for wrong clicks
+            const wrongMessages = [
+                "Nope, not here 😏",
+                "Try again, detective 🕵️‍♀️",
+                "Almost there... 💖",
+                "Warmer... but not quite!",
+                "Cold! ❄️",
+                "Getting closer!",
+                "Not this one, sweetheart",
+                "Keep searching, darling!",
+                "My heart's hiding somewhere else",
+                "You're making me blush with all this searching"
+            ];
+            
+            // Create floating treasures
+            const treasures = [
+                { emoji: "❤️", isCorrect: false, class: "text-red-500 text-4xl" },
+                { emoji: "✨", isCorrect: false, class: "text-yellow-300 text-4xl" },
+                { emoji: "🌸", isCorrect: false, class: "text-pink-300 text-4xl" },
+                { emoji: "💖", isCorrect: false, class: "text-pink-400 text-4xl" },
+                { emoji: "🌹", isCorrect: false, class: "text-red-600 text-4xl" },
+                { emoji: "💫", isCorrect: false, class: "text-purple-300 text-4xl" },
+                { emoji: "💕", isCorrect: false, class: "text-pink-500 text-4xl" },
+                { emoji: "🌟", isCorrect: false, class: "text-yellow-200 text-4xl" },
+                { emoji: "🌺", isCorrect: false, class: "text-red-400 text-4xl" },
+                { emoji: "💘", isCorrect: true, class: "text-red-500 text-5xl heart-beat" } // This is the correct one
+            ];
+            
+            // Shuffle the treasures array
+            treasures.sort(() => Math.random() - 0.5);
+            
+            // Create and animate treasures
+            treasures.forEach((treasure, index) => {
+                const treasureElement = document.createElement('div');
+                treasureElement.className = `treasure ${treasure.class}`;
+                treasureElement.innerHTML = treasure.emoji;
+                treasureElement.dataset.isCorrect = treasure.isCorrect;
+                
+                // Random initial position
+                const xPos = Math.random() * (window.innerWidth - 50);
+                const yPos = Math.random() * (window.innerHeight - 50);
+                treasureElement.style.left = `${xPos}px`;
+                treasureElement.style.top = `${yPos}px`;
+                
+                // Random animation duration and delay
+                const duration = 5 + Math.random() * 10;
+                const delay = Math.random() * 5;
+                treasureElement.style.animation = `float ${duration}s ease-in-out ${delay}s infinite`;
+                
+                // Click event
+                treasureElement.addEventListener('click', handleTreasureClick);
+                
+                container.appendChild(treasureElement);
+                
+                // Make them move around
+                animateTreasure(treasureElement);
+            });
+            
+            // Handle treasure clicks
+            function handleTreasureClick(event) {
+                const treasure = event.target;
+                
+                if (treasure.dataset.isCorrect === 'true') {
+                    // Correct treasure clicked
+                    modal.style.display = 'flex';
+                    bgMusic.play();
+                    musicPlaying = true;
+                    musicBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="15" y1="9" x2="15" y2="15"></line><line x1="18" y1="10" x2="18" y2="14"></line></svg>';
+                    
+                    // Confetti explosion
+                    confetti({
+                        particleCount: 150,
+                        spread: 70,
+                        origin: { y: 0.6 }
+                    });
+                } else {
+                    // Wrong treasure clicked
+                    const randomMessage = wrongMessages[Math.floor(Math.random() * wrongMessages.length)];
+                    showTooltip(randomMessage, event.clientX, event.clientY);
+                }
+            }
+            
+            // Show tooltip for wrong clicks
+            function showTooltip(message, x, y) {
+                const tooltip = document.createElement('div');
+                tooltip.className = 'tooltip';
+                tooltip.textContent = message;
+                tooltip.style.left = `${x}px`;
+                tooltip.style.top = `${y - 40}px`;
+                
+                document.body.appendChild(tooltip);
+                
+                // Remove after 2 seconds
+                setTimeout(() => {
+                    tooltip.style.opacity = '0';
+                    setTimeout(() => {
+                        tooltip.remove();
+                    }, 300);
+                }, 2000);
+            }
+            
+            // Animate treasures to move around
+            function animateTreasure(element) {
+                let x = parseFloat(element.style.left);
+                let y = parseFloat(element.style.top);
+                let xSpeed = (Math.random() - 0.5) * 2;
+                let ySpeed = (Math.random() - 0.5) * 2;
+                
+                function move() {
+                    x += xSpeed;
+                    y += ySpeed;
+                    
+                    // Bounce off edges
+                    if (x <= 0 || x >= window.innerWidth - 50) {
+                        xSpeed *= -1;
+                    }
+                    
+                    if (y <= 0 || y >= window.innerHeight - 50) {
+                        ySpeed *= -1;
+                    }
+                    
+                    element.style.left = `${x}px`;
+                    element.style.top = `${y}px`;
+                    
+                    requestAnimationFrame(move);
+                }
+                
+                move();
+            }
+            
+            // Modal buttons
+            yesBtn.addEventListener('click', function() {
+                confetti({
+                    particleCount: 500,
+                    spread: 100,
+                    origin: { y: 0.6 }
+                });
+                
+                modal.style.display = 'none';
+                
+                // Change title
+                document.querySelector('h1').textContent = "Yay! You found my heart! 💖";
+            });
+            
+            noBtn.addEventListener('click', function() {
+                // Make the No button move away when hovered
+                const button = this;
+                const rect = button.getBoundingClientRect();
+                const maxX = window.innerWidth - rect.width;
+                const maxY = window.innerHeight - rect.height;
+                
+                button.style.position = 'absolute';
+                button.style.left = `${Math.random() * maxX}px`;
+                button.style.top = `${Math.random() * maxY}px`;
+            });
+            
+            // Music toggle
+            musicBtn.addEventListener('click', function() {
+                if (musicPlaying) {
+                    bgMusic.pause();
+                    musicPlaying = false;
+                    musicBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>';
+                } else {
+                    bgMusic.play();
+                    musicPlaying = true;
+                    musicBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="15" y1="9" x2="15" y2="15"></line><line x1="18" y1="10" x2="18" y2="14"></line></svg>';
+                }
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                document.querySelectorAll('.treasure').forEach(treasure => {
+                    const x = parseFloat(treasure.style.left);
+                    const y = parseFloat(treasure.style.top);
+                    
+                    if (x > window.innerWidth - 50) {
+                        treasure.style.left = `${window.innerWidth - 50}px`;
+                    }
+                    
+                    if (y > window.innerHeight - 50) {
+                        treasure.style.top = `${window.innerHeight - 50}px`;
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
